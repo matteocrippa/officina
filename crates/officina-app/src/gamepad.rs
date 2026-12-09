@@ -44,6 +44,11 @@ impl GamepadState {
                 ButtonPressed(gilrs::Button::East, _) => push_key(ctx, Key::Escape),
                 ButtonPressed(gilrs::Button::LeftTrigger, _) => push_key(ctx, Key::PageUp),
                 ButtonPressed(gilrs::Button::RightTrigger, _) => push_key(ctx, Key::PageDown),
+                ButtonPressed(gilrs::Button::Start, _) => push_key(ctx, Key::Home),
+                ButtonPressed(gilrs::Button::Select, _) => push_key(ctx, Key::End),
+                ButtonPressed(gilrs::Button::West, _) => push_key(ctx, Key::Backspace),
+                ButtonPressed(gilrs::Button::LeftTrigger2, _) => push_key(ctx, Key::Home),
+                ButtonPressed(gilrs::Button::RightTrigger2, _) => push_key(ctx, Key::End),
                 _ => {}
             }
         }
