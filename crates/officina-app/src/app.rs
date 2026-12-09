@@ -67,6 +67,38 @@ impl Default for App {
                                     format!("{}/{}", sub, e.file_name().to_string_lossy()),
                                     modified_millis(&path),
                                 ));
+                                if path.is_dir()
+                                    && let Ok(inner) = fs::read_dir(&path)
+                                {
+                                    for ie in inner.flatten() {
+                                        let ip = ie.path();
+                                        sig.insert((
+                                            format!(
+                                                "{}/{}/{}",
+                                                sub,
+                                                e.file_name().to_string_lossy(),
+                                                ie.file_name().to_string_lossy()
+                                            ),
+                                            modified_millis(&ip),
+                                        ));
+                                        if ip.is_dir()
+                                            && let Ok(inner2) = fs::read_dir(&ip)
+                                        {
+                                            for ie2 in inner2.flatten() {
+                                                sig.insert((
+                                                    format!(
+                                                        "{}/{}/{}/{}",
+                                                        sub,
+                                                        e.file_name().to_string_lossy(),
+                                                        ie.file_name().to_string_lossy(),
+                                                        ie2.file_name().to_string_lossy()
+                                                    ),
+                                                    modified_millis(&ie2.path()),
+                                                ));
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
