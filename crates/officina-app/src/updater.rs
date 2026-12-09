@@ -1,4 +1,5 @@
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -97,9 +98,18 @@ fn verify_checksum(archive: &Path, checksum: &Path) -> Result<(), String> {
         .split_whitespace()
         .next()
         .ok_or_else(|| "empty checksum file".to_string())?;
-    let bytes = fs::read(archive).map_err(|e| format!("reading archive: {e}"))?;
+    let mut file = fs::File::open(archive).map_err(|e| format!("reading archive: {e}"))?;
     let mut hasher = Sha256::new();
-    hasher.update(&bytes);
+    let mut buf = [0u8; 8192];
+    loop {
+        let n = file
+            .read(&mut buf)
+            .map_err(|e| format!("reading archive: {e}"))?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
     let actual = format!("{:x}", hasher.finalize());
     if !expected.eq_ignore_ascii_case(&actual) {
         return Err("SHA-256 checksum mismatch; refusing to update".into());
@@ -122,7 +132,7 @@ fn verify_listing(archive: &Path) -> Result<(), String> {
         .map(str::trim)
         .filter(|l| !l.is_empty())
         .collect();
-    if names.len() != 1 || !matches!(names[0], "officia" | "./officia") {
+    if names.len() != 1 || !matches!(names[0], "officina" | "./officina") {
         return Err("unexpected files in update archive".into());
     }
     Ok(())
@@ -175,7 +185,7 @@ pub fn download_and_install(release: &Release) -> Result<String, String> {
     if !status.success() {
         return Err("extract failed".into());
     }
-    let binary = extract_dir.join("officia");
+    let binary = extract_dir.join("officina");
     if !fs::symlink_metadata(&binary)
         .map_err(|e| format!("checking extracted binary: {e}"))?
         .file_type()
@@ -226,14 +236,14 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let stage = dir.path().join("stage");
         fs::create_dir_all(&stage).unwrap();
-        fs::write(stage.join("officia"), b"binary").unwrap();
+        fs::write(stage.join("officina"), b"binary").unwrap();
         let archive = dir.path().join("update.tar.gz");
         let status = Command::new("tar")
             .arg("-czf")
             .arg(&archive)
             .arg("-C")
             .arg(&stage)
-            .arg("officia")
+            .arg("officina")
             .status()
             .unwrap();
         assert!(status.success());
@@ -246,7 +256,7 @@ mod tests {
             .arg(&bad)
             .arg("-C")
             .arg(&stage)
-            .args(["officia", "other"])
+            .args(["officina", "other"])
             .status()
             .unwrap();
         assert!(status.success());

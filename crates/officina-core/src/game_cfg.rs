@@ -926,6 +926,9 @@ impl GameConfig {
     }
 
     pub fn set(&mut self, file: &str, section: &str, key: &str, value: impl ToString) {
+        if !crate::is_safe_component(file) {
+            return;
+        }
         self.files
             .entry(file.to_string())
             .or_default()
@@ -965,6 +968,9 @@ impl GameConfig {
         fs::create_dir_all(&self.dir)
             .with_context(|| format!("creating {}", self.dir.display()))?;
         for name in &dirty {
+            if !crate::is_safe_component(name) {
+                continue;
+            }
             let text = self.files[name].to_string();
             let path = self.dir.join(name);
             let mut temp = tempfile::NamedTempFile::new_in(&self.dir)?;

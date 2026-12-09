@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::content::{scan_cars, scan_tracks};
+use crate::content::{load_track, scan_cars};
 
 #[derive(Debug, Clone)]
 pub struct Issue {
@@ -23,6 +23,12 @@ pub fn check(ac_root: &Path) -> Vec<Issue> {
                 kind: "car",
                 path: car.dir.clone(),
                 message: format!("missing ui_car.json ({})", car.id),
+            });
+        } else if let Some(err) = &car.ui_error {
+            issues.push(Issue {
+                kind: "car",
+                path: car.dir.clone(),
+                message: format!("invalid ui_car.json ({}): {}", car.id, err),
             });
         }
         if car.skins.is_empty() {
@@ -54,41 +60,40 @@ pub fn check(ac_root: &Path) -> Vec<Issue> {
         }
     }
 
-    // Tracks
-    for track in scan_tracks(ac_root) {
-        for layout in &track.layouts {
-            let layout_dir = if layout.layout_id.is_some() {
-                track.dir.join(layout.layout_id.as_deref().unwrap())
-            } else {
-                track.dir.clone()
-            };
-            // AI line check: look for ai folder or fast_lane.ai / spline
-            let has_ai = layout_dir.join("ai").is_dir()
-                || layout_dir.join("fast_lane.ai").is_file()
-                || layout_dir.join("models.ini").is_file();
-            if !has_ai {
-                issues.push(Issue {
-                    kind: "track",
-                    path: layout_dir.clone(),
-                    message: format!(
-                        "layout without AI line: {}/{}",
-                        track.id,
-                        layout.layout_id.as_deref().unwrap_or("(default)")
-                    ),
-                });
+    // Tracks. Iterate the folders directly: scan_tracks drops tracks with
+    // no ui_track.json, which is exactly what we want to report here.
+    let tracks_root = ac_root.join("content").join("tracks");
+    if let Ok(entries) = std::fs::read_dir(&tracks_root) {
+        for entry in entries.flatten() {
+            let dir = entry.path();
+            if !dir.is_dir() {
+                continue;
             }
-            // ui_track.json missing?
-            let ui_track = if layout.layout_id.is_some() {
-                layout_dir.join("ui").join("ui_track.json")
-            } else {
-                track.dir.join("ui").join("ui_track.json")
-            };
-            if !ui_track.is_file() {
+            let track = load_track(&dir);
+            if track.layouts.is_empty() {
                 issues.push(Issue {
                     kind: "track",
-                    path: layout_dir.clone(),
+                    path: dir.clone(),
                     message: format!("missing ui_track.json ({})", track.id),
                 });
+                continue;
+            }
+            for layout in &track.layouts {
+                let layout_dir = match &layout.layout_id {
+                    Some(id) => track.dir.join(id),
+                    None => track.dir.clone(),
+                };
+                if !has_ai_line(&layout_dir) {
+                    issues.push(Issue {
+                        kind: "track",
+                        path: layout_dir.clone(),
+                        message: format!(
+                            "layout without AI line: {}/{}",
+                            track.id,
+                            layout.layout_id.as_deref().unwrap_or("(default)")
+                        ),
+                    });
+                }
             }
         }
     }
@@ -106,4 +111,12 @@ pub fn check(ac_root: &Path) -> Vec<Issue> {
     }
 
     issues
+}
+
+/// AI lines live in the layout folder (`ai/`, `fast_lane.ai`) or, for
+/// single-layout tracks, at the track root.
+fn has_ai_line(layout_dir: &Path) -> bool {
+    layout_dir.join("ai").is_dir()
+        || layout_dir.join("fast_lane.ai").is_file()
+        || layout_dir.join("models.ini").is_file()
 }

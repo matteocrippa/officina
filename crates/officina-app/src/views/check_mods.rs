@@ -4,7 +4,8 @@ use crate::state::{AppState, StatusTarget};
 
 pub fn show(state: &mut AppState, ui: &mut Ui) {
     ui.heading("Check Mods");
-    if ui.button("Run check").clicked() {
+    let busy = state.check_mods_status == "Checking...";
+    if ui.button("Run check").clicked() && !busy {
         if let Some(root) = state.settings.ac_root() {
             state.check_mods_status = "Checking...".into();
             state.run_status_task(StatusTarget::CheckMods, move || {

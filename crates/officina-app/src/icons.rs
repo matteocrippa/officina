@@ -37,7 +37,7 @@ pub fn nav(n: Nav) -> &'static str {
         Nav::GameSettings => "⚙",
         Nav::QuickDrive => "⚡",
         Nav::Install => "📦",
-        Nav::Settings => "⚙",
+        Nav::Settings => "🛠",
         Nav::About => "ℹ",
         Nav::Setups => "🔧",
         Nav::Results => "📊",

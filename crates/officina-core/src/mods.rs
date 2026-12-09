@@ -29,6 +29,9 @@ pub fn list_disabled(ac_root: &Path, kind: &str) -> Vec<String> {
 }
 
 pub fn disable(ac_root: &Path, kind: &str, id: &str) -> Result<()> {
+    if !crate::is_safe_component(kind) || !crate::is_safe_component(id) {
+        anyhow::bail!("unsafe mod identifier: {kind}/{id}");
+    }
     let src = content_dir(ac_root, kind).join(id);
     let dst_dir = disabled_dir(ac_root, kind);
     fs::create_dir_all(&dst_dir)?;
@@ -41,6 +44,9 @@ pub fn disable(ac_root: &Path, kind: &str, id: &str) -> Result<()> {
 }
 
 pub fn enable(ac_root: &Path, kind: &str, id: &str) -> Result<()> {
+    if !crate::is_safe_component(kind) || !crate::is_safe_component(id) {
+        anyhow::bail!("unsafe mod identifier: {kind}/{id}");
+    }
     let src = disabled_dir(ac_root, kind).join(id);
     let dst = content_dir(ac_root, kind).join(id);
     if dst.exists() {

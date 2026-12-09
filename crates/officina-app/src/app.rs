@@ -22,10 +22,16 @@ impl Default for App {
             let tx = s.tx.clone();
             if let Some(root) = s.settings.ac_root() {
                 std::thread::spawn(move || {
-                    if let Ok(n) = officina_core::csp_config::update_csp_configs(&root) {
-                        let _ = tx.send(AppMsg::PatchesDone(format!(
-                            "Auto-updated CSP configs: {n} file(s)."
-                        )));
+                    match officina_core::csp_config::update_csp_configs(&root) {
+                        Ok(n) => {
+                            let _ = tx.send(AppMsg::PatchesDone(format!(
+                                "Auto-updated CSP configs: {n} file(s)."
+                            )));
+                        }
+                        Err(e) => {
+                            let _ =
+                                tx.send(AppMsg::Warning(format!("Auto-update CSP failed: {e:#}")));
+                        }
                     }
                 });
             }
@@ -102,6 +108,8 @@ impl eframe::App for App {
                 msgs.push(msg);
             }
         }
+        self.state.try_auto_import_career_result();
+
         for msg in msgs {
             match msg {
                 AppMsg::ScanDone {
@@ -135,6 +143,36 @@ impl eframe::App for App {
                         let entries = officina_core::content::track_entries(&self.state.tracks);
                         if let Some(e) = entries.first() {
                             self.state.qd_track = e.track_id.clone();
+                            self.state.qd_layout = e.layout.layout_id.clone();
+                        }
+                    } else {
+                        // Validate the restored layout id against the selected track.
+                        let layout_valid = self
+                            .state
+                            .qd_layout
+                            .as_ref()
+                            .map(|l| {
+                                officina_core::content::track_entries(&self.state.tracks)
+                                    .iter()
+                                    .any(|e| {
+                                        e.track_id == self.state.qd_track
+                                            && e.layout.layout_id.as_ref() == Some(l)
+                                    })
+                            })
+                            .unwrap_or_else(|| {
+                                officina_core::content::track_entries(&self.state.tracks)
+                                    .iter()
+                                    .any(|e| {
+                                        e.track_id == self.state.qd_track
+                                            && e.layout.layout_id.is_none()
+                                    })
+                            });
+                        if !layout_valid
+                            && let Some(e) =
+                                officina_core::content::track_entries(&self.state.tracks)
+                                    .iter()
+                                    .find(|e| e.track_id == self.state.qd_track)
+                        {
                             self.state.qd_layout = e.layout.layout_id.clone();
                         }
                     }
@@ -209,6 +247,8 @@ impl eframe::App for App {
                 AppMsg::Error(e) => {
                     self.state.scanning = false;
                     self.state.install_busy = false;
+                    self.state.game_settings_loading = false;
+                    self.state.career_loading = false;
                     self.state.status = e.clone();
                     self.state.install_status = e;
                 }

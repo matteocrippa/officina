@@ -12,14 +12,24 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
         if ui.button(format!("{} Rescan", icons::RESCAN)).clicked() {
             state.trigger_scan();
         }
+        ui.label("Filter:");
+        ui.text_edit_singleline(&mut state.weather_filter);
     });
     ui.label(format!("{} weather presets", state.weather.len()));
 
+    let filter = state.weather_filter.to_lowercase();
     let mut uninstall_target: Option<std::path::PathBuf> = None;
     let mut disable_target: Option<String> = None;
 
     egui::ScrollArea::vertical().show(ui, |ui| {
         for w in &state.weather {
+            if !filter.is_empty()
+                && !format!("{} {}", w.name, w.id)
+                    .to_lowercase()
+                    .contains(&filter)
+            {
+                continue;
+            }
             let (ic, color) = icons::weather(w);
             ui.group(|ui| {
                 ui.horizontal(|ui| {

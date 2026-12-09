@@ -195,6 +195,7 @@ pub fn read_bytes(bytes: &[u8], key_source: &str) -> Result<Vec<AcdEntry>> {
     while c.pos < bytes.len() {
         let name_len = c.i32()?;
         ensure!(name_len >= 0, "negative entry name length in data.acd");
+        ensure!(name_len <= 4096, "entry name too long in data.acd");
         let name = String::from_utf8_lossy(c.take(name_len as usize)?).into_owned();
         let data_len = c.i32()?;
         ensure!(
@@ -222,8 +223,10 @@ pub fn write_bytes(entries: &[AcdEntry], key_source: &str) -> Result<Vec<u8>> {
     let key = derive_key(key_source);
     let mut out = Vec::new();
     for e in entries {
+        ensure!(!e.name.is_empty(), "entry name must not be empty");
         ensure!(e.name.is_ascii(), "entry name must be ASCII: {}", e.name);
-        out.extend_from_slice(&(e.name.len() as i32).to_le_bytes());
+        let name_len = i32::try_from(e.name.len()).context("entry name too long for data.acd")?;
+        out.extend_from_slice(&name_len.to_le_bytes());
         out.extend_from_slice(e.name.as_bytes());
         let len = i32::try_from(e.data.len()).context("entry too large for data.acd")?;
         out.extend_from_slice(&len.to_le_bytes());
@@ -246,11 +249,15 @@ pub fn unpack_with_key(acd_path: &Path, out_dir: &Path, key_source: &str) -> Res
     let entries = read_bytes(&bytes, key_source)?;
     fs::create_dir_all(out_dir)?;
     for e in &entries {
+        if e.name.is_empty() {
+            bail!("refusing empty entry name");
+        }
         let name = Path::new(&e.name);
         if name.is_absolute()
             || name
                 .components()
                 .any(|c| matches!(c, std::path::Component::ParentDir))
+            || name.components().count() == 0
         {
             bail!("refusing unsafe entry name {:?}", e.name);
         }

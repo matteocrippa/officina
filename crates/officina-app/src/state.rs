@@ -75,6 +75,7 @@ pub struct AppState {
     pub car_filter: String,
     pub selected_car: Option<String>,
     pub track_filter: String,
+    pub weather_filter: String,
 
     // Install view state
     pub install_archive: Option<PathBuf>,
@@ -152,6 +153,7 @@ impl AppState {
             car_filter: String::new(),
             selected_car: None,
             track_filter: String::new(),
+            weather_filter: String::new(),
             install_archive: None,
             install_plan: None,
             install_busy: false,
@@ -273,7 +275,10 @@ impl AppState {
             let progress = match officina_core::events::Progress::load(&ac_root) {
                 Ok(p) => p,
                 Err(e) => {
-                    let _ = tx.send(AppMsg::Warning(format!("Career progress: {e:#}")));
+                    let _ = tx.send(AppMsg::Status {
+                        target: StatusTarget::Career,
+                        message: format!("Career progress: {e:#}"),
+                    });
                     officina_core::events::Progress::default()
                 }
             };

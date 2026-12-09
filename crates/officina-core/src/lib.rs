@@ -20,6 +20,19 @@ pub fn quarantine_corrupt(path: &Path) -> Option<PathBuf> {
     fs::rename(path, &target).ok().map(|_| target)
 }
 
+/// Returns true if `s` is a single, safe path component (no traversal,
+/// separators, NUL, or empty). Used to validate user/content identifiers
+/// before interpolating them into filesystem paths.
+pub fn is_safe_component(s: &str) -> bool {
+    !s.is_empty()
+        && s != "."
+        && s != ".."
+        && !s.contains('/')
+        && !s.contains('\\')
+        && !s.contains('\0')
+        && !s.contains(':')
+}
+
 pub fn command_exists(cmd: &str) -> bool {
     if cmd.contains(std::path::MAIN_SEPARATOR) {
         return Path::new(cmd).is_file();

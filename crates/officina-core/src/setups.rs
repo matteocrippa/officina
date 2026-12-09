@@ -6,12 +6,18 @@ use std::path::{Path, PathBuf};
 use crate::paths;
 
 pub fn setups_dir(ac_root: &Path, car_id: &str) -> Option<PathBuf> {
+    if !crate::is_safe_component(car_id) {
+        return None;
+    }
     let doc = paths::documents_ac_dir(ac_root)?;
     let dir = doc.join("cars").join(car_id);
     if dir.is_dir() { Some(dir) } else { None }
 }
 
 pub fn list_setups(ac_root: &Path, car_id: &str) -> Vec<PathBuf> {
+    if !crate::is_safe_component(car_id) {
+        return Vec::new();
+    }
     let mut out = Vec::new();
     if let Some(dir) = setups_dir(ac_root, car_id)
         && let Ok(entries) = fs::read_dir(&dir)

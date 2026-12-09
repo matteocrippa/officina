@@ -29,12 +29,16 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
             .clone()
             .map(|p| p.display().to_string())
             .unwrap_or_default();
-        if ui.text_edit_singleline(&mut s).lost_focus() {
+        let resp = ui.text_edit_singleline(&mut s);
+        if resp.changed() {
             state.settings.ac_root = if s.is_empty() {
                 None
             } else {
                 Some(std::path::PathBuf::from(s))
             };
+            state.game_config = None;
+            state.career_catalog = None;
+            state.career_progress = None;
             state.save_settings();
         }
     });
@@ -46,7 +50,8 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
             .clone()
             .map(|p| p.display().to_string())
             .unwrap_or_default();
-        if ui.text_edit_singleline(&mut s).lost_focus() {
+        let resp = ui.text_edit_singleline(&mut s);
+        if resp.changed() {
             state.settings.proton = if s.is_empty() {
                 None
             } else {
@@ -221,7 +226,8 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
     ui.horizontal(|ui| {
         ui.label("Repo (owner/name):");
         let mut r = state.settings.update_repo.clone().unwrap_or_default();
-        if ui.text_edit_singleline(&mut r).lost_focus() {
+        let resp = ui.text_edit_singleline(&mut r);
+        if resp.changed() {
             state.settings.update_repo = if r.is_empty() { None } else { Some(r) };
             state.save_settings();
         }
@@ -276,6 +282,9 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
     }
     if ui.button("Auto-detect AC root").clicked() {
         state.settings.ac_root = None;
+        state.game_config = None;
+        state.career_catalog = None;
+        state.career_progress = None;
         state.save_settings();
         state.trigger_scan();
     }

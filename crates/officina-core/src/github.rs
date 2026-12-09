@@ -9,6 +9,20 @@ pub fn release_json(repo: &str) -> Result<serde_json::Value> {
     if repo.is_empty() {
         bail!("update_repo not configured");
     }
+    // Validate owner/name format to prevent URL injection.
+    let mut parts = repo.split('/');
+    let (owner, name) = match (parts.next(), parts.next()) {
+        (Some(o), Some(n)) if !o.is_empty() && !n.is_empty() && parts.next().is_none() => (o, n),
+        _ => bail!("invalid repo format: expected 'owner/name'"),
+    };
+    for seg in [owner, name] {
+        if !seg
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.')
+        {
+            bail!("invalid repo format: expected 'owner/name'");
+        }
+    }
     let url = format!("https://api.github.com/repos/{repo}/releases/latest");
     let out = Command::new("curl")
         .args([

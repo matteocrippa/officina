@@ -63,9 +63,31 @@ impl Car {
             s.push(' ');
             s.push_str(c);
         }
+        if let Some(y) = &self.year {
+            s.push(' ');
+            s.push_str(y);
+        }
+        if let Some(country) = &self.country {
+            s.push(' ');
+            s.push_str(country);
+        }
+        if let Some(author) = &self.author {
+            s.push(' ');
+            s.push_str(author);
+        }
+        if let Some(desc) = &self.description {
+            s.push(' ');
+            s.push_str(desc);
+        }
         for t in &self.tags {
             s.push(' ');
             s.push_str(t);
+        }
+        for (k, v) in &self.specs {
+            s.push(' ');
+            s.push_str(k);
+            s.push(' ');
+            s.push_str(v);
         }
         s.to_lowercase()
     }
@@ -107,14 +129,26 @@ impl TrackEntry {
     }
 
     pub fn search_text(&self) -> String {
-        format!(
+        let mut s = format!(
             "{} {} {} {}",
             self.key(),
             self.layout.name,
             self.layout.country.as_deref().unwrap_or(""),
             self.layout.city.as_deref().unwrap_or("")
-        )
-        .to_lowercase()
+        );
+        if let Some(d) = &self.layout.description {
+            s.push(' ');
+            s.push_str(d);
+        }
+        for t in &self.layout.tags {
+            s.push(' ');
+            s.push_str(t);
+        }
+        if let Some(l) = &self.layout.length {
+            s.push(' ');
+            s.push_str(l);
+        }
+        s.to_lowercase()
     }
 }
 
