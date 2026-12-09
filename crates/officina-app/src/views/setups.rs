@@ -84,16 +84,21 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
         });
     }
 
-    if let Some(p) = to_view
-        && let Ok(text) = officina_core::setups::read_setup(&p)
-    {
-        ui.separator();
-        ui.label(format!("Contents: {}", p.display()));
-        egui::ScrollArea::vertical()
-            .max_height(300.0)
-            .show(ui, |ui| {
-                ui.monospace(text);
-            });
+    if let Some(p) = to_view {
+        match officina_core::setups::read_setup(&p) {
+            Ok(text) => {
+                ui.separator();
+                ui.label(format!("Contents: {}", p.display()));
+                egui::ScrollArea::vertical()
+                    .max_height(300.0)
+                    .show(ui, |ui| {
+                        ui.monospace(text);
+                    });
+            }
+            Err(e) => {
+                state.status = format!("Read failed: {e}");
+            }
+        }
     }
 
     // Save selected setup into qd_setup
