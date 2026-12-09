@@ -74,10 +74,10 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
                             if !e.layout.tags.is_empty() {
                                 ui.small(format!("tags: {}", e.layout.tags.join(", ")));
                             }
-                            if let Some(d) = &e.layout.description {
-                                if !d.is_empty() {
-                                    ui.small(d);
-                                }
+                            if let Some(d) = &e.layout.description
+                                && !d.is_empty()
+                            {
+                                ui.small(d);
                             }
                             if ui.button("Uninstall track (to trash)").clicked()
                                 && let Some(t) = state.tracks.iter().find(|t| t.id == e.track_id)
