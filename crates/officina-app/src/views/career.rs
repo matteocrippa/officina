@@ -11,6 +11,21 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
     state.load_career();
     state.try_auto_import_career_result();
 
+    ui.horizontal(|ui| {
+        if ui.button("Reload").clicked() {
+            state.career_catalog = None;
+            state.career_progress = None;
+            state.career_loading = false;
+            state.load_career();
+        }
+        ui.label("Driver:");
+        ui.text_edit_singleline(&mut state.career_driver);
+        ui.label("Nat:");
+        ui.text_edit_singleline(&mut state.career_nationality);
+        ui.label("Difficulty:");
+        ui.add(egui::Slider::new(&mut state.career_difficulty, 0..=2));
+    });
+
     if state.career_loading {
         ui.spinner();
         ui.label(&state.career_status);
@@ -82,7 +97,7 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
                         if unlocked && ui.button("Launch").clicked() {
                             state.career_pending = Some((ev.id.clone(), Some(series.id.clone())));
                         }
-                        if ui.button("Import result").clicked() {
+                        if unlocked && ui.button("Import result").clicked() {
                             pending_import = Some(ev.id.clone());
                         }
                     });
@@ -131,6 +146,9 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
         if let Some((series, event)) = found {
             if let Some(root) = ac_root.clone() {
                 let proton = state.settings.proton.clone();
+                let driver = state.career_driver.clone();
+                let nat = state.career_nationality.clone();
+                let diff = state.career_difficulty as usize;
                 state.career_status = "Preparing event...".into();
                 state.career_last_launched = Some(event.id.clone());
                 state.career_launch_time = Some(SystemTime::now());
@@ -140,7 +158,7 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
                     if let Err(e) = events::available(&root, &event, series_ref) {
                         return format!("unavailable: {e:#}");
                     }
-                    match events::prepare(&root, &event, series_ref, 0, "Player", "ITA") {
+                    match events::prepare(&root, &event, series_ref, diff, &driver, &nat) {
                         Ok(path) => {
                             let opts = LaunchOptions { proton };
                             match launch::start(&root, &opts) {

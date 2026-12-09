@@ -185,10 +185,12 @@ pub fn check_cmd() -> Result<()> {
     if issues.is_empty() {
         println!("No issues found.");
     } else {
-        println!("{} issue(s):", issues.len());
+        let n = issues.len();
+        println!("{n} issue(s):");
         for i in issues {
             println!("  [{}] {} — {}", i.kind, i.path.display(), i.message);
         }
+        anyhow::bail!("{n} issue(s) found");
     }
     Ok(())
 }

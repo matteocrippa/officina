@@ -10,14 +10,29 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
     }
     let results = state.results_paths.clone().unwrap_or_default();
 
-    ui.label(format!("{} result file(s)", results.len()));
+    ui.horizontal(|ui| {
+        ui.label(format!("{} result file(s)", results.len()));
+        if ui.button("Rescan").clicked() {
+            state.refresh_results();
+        }
+        ui.label("Filter:");
+        ui.text_edit_singleline(&mut state.results_filter);
+    });
 
-    if ui.button("Rescan").clicked() {
-        state.refresh_results();
-    }
-
+    let filter = state.results_filter.to_lowercase();
     egui::ScrollArea::vertical().show(ui, |ui| {
-        for r in results.iter().take(50) {
+        for r in results
+            .iter()
+            .filter(|r| {
+                if filter.is_empty() {
+                    return true;
+                }
+                r.file_name()
+                    .map(|n| n.to_string_lossy().to_lowercase().contains(&filter))
+                    .unwrap_or(false)
+            })
+            .take(100)
+        {
             match officina_core::results::parse_result(r) {
                 Ok(res) => {
                     ui.group(|ui| {

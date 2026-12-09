@@ -115,6 +115,7 @@ pub struct AppState {
 
     // Results view state
     pub results_paths: Option<Vec<PathBuf>>,
+    pub results_filter: String,
 
     // Check mods view state
     pub check_mods_status: String,
@@ -133,6 +134,9 @@ pub struct AppState {
     pub career_last_launched: Option<String>,
     pub career_launch_time: Option<SystemTime>,
     pub career_auto_import_pending: bool,
+    pub career_driver: String,
+    pub career_nationality: String,
+    pub career_difficulty: u8,
 
     pub rx: Option<mpsc::Receiver<AppMsg>>,
     pub tx: mpsc::Sender<AppMsg>,
@@ -183,6 +187,7 @@ impl AppState {
             game_settings_tab: 0,
             game_settings_status: String::new(),
             results_paths: None,
+            results_filter: String::new(),
             check_mods_status: String::new(),
             patches_status: String::new(),
             gamepad: crate::gamepad::GamepadState::new(),
@@ -194,6 +199,9 @@ impl AppState {
             career_last_launched: None,
             career_launch_time: None,
             career_auto_import_pending: false,
+            career_driver: "Player".into(),
+            career_nationality: "ITA".into(),
+            career_difficulty: 0,
             rx: Some(rx),
             tx,
         };
