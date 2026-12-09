@@ -156,6 +156,7 @@ impl TrackEntry {
 pub struct Weather {
     pub id: String,
     pub name: String,
+    pub dir: PathBuf,
 }
 
 pub fn natural_cmp(a: &str, b: &str) -> std::cmp::Ordering {
@@ -422,7 +423,7 @@ pub fn scan_weather(ac_root: &Path) -> Vec<Weather> {
                 .get("LAUNCHER", "NAME")
                 .map(str::to_owned)
                 .unwrap_or_else(|| pretty_weather_name(&id));
-            Weather { id, name }
+            Weather { id, name, dir: d }
         })
         .collect()
 }

@@ -35,10 +35,8 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
                 ui.horizontal(|ui| {
                     ui.label(egui::RichText::new(ic).size(20.0).color(color));
                     ui.label(format!("{}  —  {}", w.name, w.id));
-                    if ui.button("Uninstall (to trash)").clicked()
-                        && let Some(root) = state.settings.ac_root()
-                    {
-                        uninstall_target = Some(root.join("content").join("weather").join(&w.id));
+                    if ui.button("Uninstall (to trash)").clicked() {
+                        uninstall_target = Some(w.dir.clone());
                     }
                     if ui.button("Disable").clicked() {
                         disable_target = Some(w.id.clone());
