@@ -75,11 +75,13 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
 
         egui::ScrollArea::vertical().show(ui, |ui| {
             for (group, settings) in &groups {
-                ui.collapsing(*group, |ui| {
-                    for s in settings {
-                        render_setting(gc, s, ui);
-                    }
-                });
+                egui::CollapsingHeader::new(*group)
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        for s in settings {
+                            render_setting(gc, s, ui);
+                        }
+                    });
             }
         });
     }
