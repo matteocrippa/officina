@@ -79,15 +79,44 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
                             {
                                 ui.small(d);
                             }
-                            if ui.button("Uninstall track (to trash)").clicked()
-                                && let Some(t) = state.tracks.iter().find(|t| t.id == e.track_id)
+                            let t = state.tracks.iter().find(|t| t.id == e.track_id);
+                            let ukey = format!(
+                                "tracks:uninstall:{}:{}",
+                                e.track_id,
+                                e.layout.layout_id.as_deref().unwrap_or("")
+                            );
+                            let ulabel = if state.pending_confirm.as_deref() == Some(&ukey) {
+                                "Confirm uninstall?"
+                            } else {
+                                "Uninstall track (to trash)"
+                            };
+                            if ui.button(ulabel).clicked()
+                                && let Some(t) = t
                             {
-                                uninstall_target = Some(t.dir.clone());
+                                if state.pending_confirm.as_deref() == Some(&ukey) {
+                                    uninstall_target = Some(t.dir.clone());
+                                    state.pending_confirm = None;
+                                } else {
+                                    state.pending_confirm = Some(ukey.clone());
+                                }
                             }
-                            if ui.button("Disable track").clicked()
-                                && let Some(t) = state.tracks.iter().find(|t| t.id == e.track_id)
-                            {
-                                disable_target = Some((t.dir.clone(), e.track_id.clone()));
+                            let dkey = format!("tracks:disable:{}", e.track_id);
+                            let dlabel = if state.pending_confirm.as_deref() == Some(&dkey) {
+                                "Confirm disable?"
+                            } else {
+                                "Disable track"
+                            };
+                            if ui.button(dlabel).clicked() {
+                                if state.pending_confirm.as_deref() == Some(&dkey) {
+                                    if let Some(t) =
+                                        state.tracks.iter().find(|t| t.id == e.track_id)
+                                    {
+                                        disable_target = Some((t.dir.clone(), e.track_id.clone()));
+                                    }
+                                    state.pending_confirm = None;
+                                } else {
+                                    state.pending_confirm = Some(dkey);
+                                }
                             }
                         });
                     });

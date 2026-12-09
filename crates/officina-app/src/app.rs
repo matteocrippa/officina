@@ -133,6 +133,10 @@ impl eframe::App for App {
         };
         ctx.set_visuals(visuals);
         self.state.gamepad.poll(ctx);
+        // Global shortcuts (only when not typing in a text field).
+        if !ctx.wants_keyboard_input() && ctx.input(|i| i.key_pressed(egui::Key::F5)) {
+            self.state.trigger_scan();
+        }
         // Poll async messages.
         let mut msgs = Vec::new();
         if let Some(rx) = &self.state.rx {

@@ -57,8 +57,19 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
                 if ui.button("Use").clicked() {
                     view_target = s.display().to_string();
                 }
-                if ui.button("Delete").clicked() {
-                    to_delete = Some(s.clone());
+                let dkey = format!("setups:delete:{}", s.display());
+                let dlabel = if state.pending_confirm.as_deref() == Some(&dkey) {
+                    "Confirm delete?"
+                } else {
+                    "Delete"
+                };
+                if ui.button(dlabel).clicked() {
+                    if state.pending_confirm.as_deref() == Some(&dkey) {
+                        to_delete = Some(s.clone());
+                        state.pending_confirm = None;
+                    } else {
+                        state.pending_confirm = Some(dkey);
+                    }
                 }
             });
         });

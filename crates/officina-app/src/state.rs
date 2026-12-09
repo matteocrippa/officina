@@ -119,6 +119,7 @@ pub struct AppState {
 
     // Check mods view state
     pub check_mods_status: String,
+    pub pending_confirm: Option<String>,
     // Patches view state
     pub patches_status: String,
 
@@ -189,6 +190,7 @@ impl AppState {
             results_paths: None,
             results_filter: String::new(),
             check_mods_status: String::new(),
+            pending_confirm: None,
             patches_status: String::new(),
             gamepad: crate::gamepad::GamepadState::new(),
             career_catalog: None,

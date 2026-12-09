@@ -145,8 +145,21 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
                                             }
                                         });
                                         let skin_dir = skin.dir.clone();
-                                        if ui.button("Delete skin").clicked() {
-                                            delete_skin_target = Some(skin_dir);
+                                        let key =
+                                            format!("cars:delete-skin:{}", skin_dir.display());
+                                        let label =
+                                            if state.pending_confirm.as_deref() == Some(&key) {
+                                                "Confirm delete?"
+                                            } else {
+                                                "Delete skin"
+                                            };
+                                        if ui.button(label).clicked() {
+                                            if state.pending_confirm.as_deref() == Some(&key) {
+                                                delete_skin_target = Some(skin_dir);
+                                                state.pending_confirm = None;
+                                            } else {
+                                                state.pending_confirm = Some(key);
+                                            }
                                         }
                                     });
                                 }
@@ -155,11 +168,33 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
                                 ui.colored_label(egui::Color32::RED, format!("ui error: {err}"));
                             }
                             ui.separator();
-                            if ui.button("Uninstall car (to trash)").clicked() {
-                                uninstall_target = Some(car.dir.clone());
+                            let ukey = format!("cars:uninstall:{}", car.dir.display());
+                            let ulabel = if state.pending_confirm.as_deref() == Some(&ukey) {
+                                "Confirm uninstall?"
+                            } else {
+                                "Uninstall car (to trash)"
+                            };
+                            if ui.button(ulabel).clicked() {
+                                if state.pending_confirm.as_deref() == Some(&ukey) {
+                                    uninstall_target = Some(car.dir.clone());
+                                    state.pending_confirm = None;
+                                } else {
+                                    state.pending_confirm = Some(ukey);
+                                }
                             }
-                            if ui.button("Disable car").clicked() {
-                                disable_target = Some(car.dir.clone());
+                            let dkey = format!("cars:disable:{}", car.dir.display());
+                            let dlabel = if state.pending_confirm.as_deref() == Some(&dkey) {
+                                "Confirm disable?"
+                            } else {
+                                "Disable car"
+                            };
+                            if ui.button(dlabel).clicked() {
+                                if state.pending_confirm.as_deref() == Some(&dkey) {
+                                    disable_target = Some(car.dir.clone());
+                                    state.pending_confirm = None;
+                                } else {
+                                    state.pending_confirm = Some(dkey);
+                                }
                             }
                         } else {
                             ui.label("Car not found.");

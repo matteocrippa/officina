@@ -35,11 +35,33 @@ pub fn show(state: &mut AppState, ui: &mut Ui) {
                 ui.horizontal(|ui| {
                     ui.label(egui::RichText::new(ic).size(20.0).color(color));
                     ui.label(format!("{}  —  {}", w.name, w.id));
-                    if ui.button("Uninstall (to trash)").clicked() {
-                        uninstall_target = Some(w.dir.clone());
+                    let ukey = format!("weather:uninstall:{}", w.id);
+                    let ulabel = if state.pending_confirm.as_deref() == Some(&ukey) {
+                        "Confirm uninstall?"
+                    } else {
+                        "Uninstall (to trash)"
+                    };
+                    if ui.button(ulabel).clicked() {
+                        if state.pending_confirm.as_deref() == Some(&ukey) {
+                            uninstall_target = Some(w.dir.clone());
+                            state.pending_confirm = None;
+                        } else {
+                            state.pending_confirm = Some(ukey);
+                        }
                     }
-                    if ui.button("Disable").clicked() {
-                        disable_target = Some(w.id.clone());
+                    let dkey = format!("weather:disable:{}", w.id);
+                    let dlabel = if state.pending_confirm.as_deref() == Some(&dkey) {
+                        "Confirm disable?"
+                    } else {
+                        "Disable"
+                    };
+                    if ui.button(dlabel).clicked() {
+                        if state.pending_confirm.as_deref() == Some(&dkey) {
+                            disable_target = Some(w.id.clone());
+                            state.pending_confirm = None;
+                        } else {
+                            state.pending_confirm = Some(dkey);
+                        }
                     }
                 });
             });
