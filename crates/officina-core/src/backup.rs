@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 pub fn backup_root() -> Option<PathBuf> {
     dirs::config_dir().map(|d| d.join("officina").join("backups"))
@@ -22,9 +22,10 @@ pub fn create_backup(ac_root: &Path) -> Result<PathBuf> {
         .as_secs();
     let dest = root.join(ts.to_string());
     fs::create_dir_all(&dest)?;
-    if src.is_dir() {
-        crate::install::copy_dir(&src, &dest)?;
+    if !src.is_dir() {
+        anyhow::bail!("AC cfg directory not found: {}", src.display());
     }
+    crate::install::copy_dir(&src, &dest)?;
     Ok(dest)
 }
 
@@ -48,6 +49,9 @@ pub fn restore_backup(backup_path: &Path, ac_root: &Path) -> Result<()> {
     let dst = crate::paths::documents_ac_dir(ac_root)
         .map(|d| d.join("cfg"))
         .ok_or_else(|| anyhow::anyhow!("Documents/Assetto Corsa not found"))?;
+    if dst.exists() {
+        fs::remove_dir_all(&dst).with_context(|| format!("clearing {}", dst.display()))?;
+    }
     fs::create_dir_all(&dst)?;
     crate::install::copy_dir(backup_path, &dst)?;
     Ok(())

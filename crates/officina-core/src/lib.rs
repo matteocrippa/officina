@@ -35,10 +35,35 @@ pub fn is_safe_component(s: &str) -> bool {
 
 pub fn command_exists(cmd: &str) -> bool {
     if cmd.contains(std::path::MAIN_SEPARATOR) {
-        return Path::new(cmd).is_file();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            return Path::new(cmd)
+                .metadata()
+                .map(|m| m.is_file() && (m.permissions().mode() & 0o111) != 0)
+                .unwrap_or(false);
+        }
+        #[cfg(not(unix))]
+        {
+            return Path::new(cmd).is_file();
+        }
     }
-    std::env::var_os("PATH")
-        .is_some_and(|paths| std::env::split_paths(&paths).any(|dir| dir.join(cmd).is_file()))
+    std::env::var_os("PATH").is_some_and(|paths| {
+        std::env::split_paths(&paths).any(|dir| {
+            let p = dir.join(cmd);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                p.metadata()
+                    .map(|m| m.is_file() && (m.permissions().mode() & 0o111) != 0)
+                    .unwrap_or(false)
+            }
+            #[cfg(not(unix))]
+            {
+                p.is_file()
+            }
+        })
+    })
 }
 
 pub mod acd;

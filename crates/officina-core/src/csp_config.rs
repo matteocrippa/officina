@@ -24,6 +24,9 @@ pub fn update_csp_configs(ac_root: &Path) -> Result<usize> {
     let tmp = tempfile::tempdir().context("creating temp dir")?;
     let archive = tmp.path().join("csp-config.zip");
 
+    if !crate::command_exists("curl") {
+        bail!("curl is required to download CSP configs but was not found");
+    }
     // Download.
     let status = Command::new("curl")
         .args(["-fsSL", "--max-time", "120", "-o"])

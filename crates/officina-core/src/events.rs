@@ -802,6 +802,11 @@ fn load_event(path: &Path, id: &str, event_dir: &Path) -> Result<Event> {
 }
 
 pub fn available(root: &Path, event: &Event, series: Option<&Series>) -> Result<()> {
+    anyhow::ensure!(
+        crate::paths::is_ac_root(root),
+        "Not a valid Assetto Corsa install: {}",
+        root.display()
+    );
     let cars = root.join("content/cars");
     anyhow::ensure!(
         !event.car.is_empty() && cars.join(&event.car).is_dir(),

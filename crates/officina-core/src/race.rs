@@ -62,17 +62,7 @@ pub fn sun_angle(seconds: f64) -> f64 {
 
 pub fn road_temperature(seconds: f64, ambient: f64, weather_coefficient: f64) -> f64 {
     let (min, max) = (TIME_MIN as f64, TIME_MAX as f64);
-    if seconds < min || seconds > max {
-        let a = road_temperature(min, ambient, weather_coefficient);
-        let b = road_temperature(max, ambient, weather_coefficient);
-        let span = (max - 86400.0) - min;
-        let s = if seconds > max {
-            seconds - 86400.0
-        } else {
-            seconds
-        };
-        return a + (b - a) * (s - min) / span;
-    }
+    let seconds = seconds.clamp(min, max);
     let t = (seconds / 3600.0 - 7.0) * 0.04167;
     let w = if weather_coefficient == 0.0 {
         1.0

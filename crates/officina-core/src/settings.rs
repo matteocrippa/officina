@@ -99,7 +99,13 @@ impl Settings {
                 fs::create_dir_all(parent)?;
             }
             let text = toml::to_string_pretty(self).context("serializing settings")?;
-            fs::write(&p, text).with_context(|| format!("writing {}", p.display()))?;
+            let tmp = tempfile::NamedTempFile::new_in(
+                p.parent().unwrap_or_else(|| std::path::Path::new(".")),
+            )?;
+            fs::write(tmp.path(), &text).with_context(|| format!("writing {}", p.display()))?;
+            tmp.as_file().sync_all().ok();
+            tmp.persist(&p)
+                .with_context(|| format!("persisting {}", p.display()))?;
         }
         Ok(())
     }
